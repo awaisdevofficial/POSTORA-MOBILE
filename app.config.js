@@ -1,0 +1,10 @@
+export default ({ config }) => {
+  const apiUrl = process.env.EXPO_PUBLIC_API_URL || process.env.API_URL || 'http://localhost:4000';
+  return {
+    ...config,
+    extra: {
+      ...config.extra,
+      apiUrl,
+    },
+  };
+};
