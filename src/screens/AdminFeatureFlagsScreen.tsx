@@ -60,6 +60,7 @@ export default function AdminFeatureFlagsScreen() {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Feature flags</Text>
+      <Text style={styles.subtitle}>Toggle features and set custom messages.</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <FlatList
         data={flags}
@@ -75,7 +76,8 @@ export default function AdminFeatureFlagsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F6F8FC' },
-  title: { fontSize: 28, fontWeight: '700', color: '#10153E', marginBottom: 16, paddingHorizontal: 24, paddingTop: 24 },
+  title: { fontSize: 28, fontWeight: '700', color: '#10153E', marginBottom: 4, paddingHorizontal: 24, paddingTop: 24 },
+  subtitle: { fontSize: 14, color: '#6B7098', marginBottom: 16, paddingHorizontal: 24 },
   error: { color: '#B91C1C', paddingHorizontal: 24, marginBottom: 8 },
   list: { padding: 24, paddingBottom: 40 },
   card: {

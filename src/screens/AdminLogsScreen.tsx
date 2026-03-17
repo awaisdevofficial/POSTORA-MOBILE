@@ -31,14 +31,18 @@ export default function AdminLogsScreen() {
   const renderItem = ({ item }: { item: Log }) => (
     <View style={styles.card}>
       <Text style={styles.action}>{item.action}</Text>
-      {item.admin_email && <Text style={styles.email}>{item.admin_email}</Text>}
+      {item.admin_email ? <Text style={styles.email}>By: {item.admin_email}</Text> : null}
       <Text style={styles.date}>{new Date(item.created_at).toLocaleString()}</Text>
+      {item.details != null && Object.keys(item.details as object).length > 0 ? (
+        <Text style={styles.details}>{JSON.stringify(item.details)}</Text>
+      ) : null}
     </View>
   );
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Admin logs</Text>
+      <Text style={styles.title}>Logs</Text>
+      <Text style={styles.subtitle}>Admin action history.</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <FlatList
         data={logs}
@@ -54,7 +58,8 @@ export default function AdminLogsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F6F8FC' },
-  title: { fontSize: 28, fontWeight: '700', color: '#10153E', marginBottom: 16, paddingHorizontal: 24, paddingTop: 24 },
+  title: { fontSize: 28, fontWeight: '700', color: '#10153E', marginBottom: 4, paddingHorizontal: 24, paddingTop: 24 },
+  subtitle: { fontSize: 14, color: '#6B7098', marginBottom: 16, paddingHorizontal: 24 },
   error: { color: '#B91C1C', paddingHorizontal: 24, marginBottom: 8 },
   list: { padding: 24, paddingBottom: 40 },
   card: {
@@ -68,5 +73,6 @@ const styles = StyleSheet.create({
   action: { fontSize: 15, fontWeight: '600', color: '#10153E' },
   email: { fontSize: 13, color: '#6B7098', marginTop: 4 },
   date: { fontSize: 12, color: '#9CA3AF', marginTop: 4 },
+  details: { fontSize: 11, color: '#9CA3AF', marginTop: 6 },
   empty: { textAlign: 'center', color: '#6B7098', marginTop: 24 },
 });

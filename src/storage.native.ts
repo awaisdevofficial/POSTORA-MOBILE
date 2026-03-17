@@ -1,3 +1,6 @@
+/**
+ * Native (iOS/Android) storage using expo-secure-store.
+ */
 import * as SecureStore from 'expo-secure-store';
 
 const KEYS = {
@@ -11,6 +14,14 @@ const KEYS = {
 export async function getStoredUserToken(): Promise<string | null> {
   try {
     return await SecureStore.getItemAsync(KEYS.USER_ACCESS_TOKEN);
+  } catch {
+    return null;
+  }
+}
+
+export async function getStoredRefreshToken(): Promise<string | null> {
+  try {
+    return await SecureStore.getItemAsync(KEYS.USER_REFRESH_TOKEN);
   } catch {
     return null;
   }

@@ -17,7 +17,11 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    getStoredAdmin().then((a) => {
+    const timeout = 3000;
+    const timeoutPromise = new Promise<AdminSession>((resolve) =>
+      setTimeout(() => resolve(null), timeout)
+    );
+    Promise.race([getStoredAdmin(), timeoutPromise]).then((a) => {
       setAdminState(a);
       setIsLoading(false);
     });

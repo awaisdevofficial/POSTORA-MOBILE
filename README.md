@@ -12,11 +12,9 @@ Mobile app for Postora: **user side** (dashboard, invoices, settings) and **admi
    npm install
    ```
 
-2. **Configure API URL**
+2. **Configure environment**
 
-   - Copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_URL` to your backend URL.
-   - **Same machine:** `http://localhost:4000`
-   - **Android emulator:** `http://10.0.2.2:4000`
+   - Copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SUPABASE_URL`, and `EXPO_PUBLIC_SUPABASE_ANON_KEY` (use Supabase anon key). Restart Expo after changes (`npx expo start -c` if needed).
    - **Physical device (Expo Go):** Your computer’s LAN IP, e.g. `http://192.168.1.100:4000`
 
 3. **Start the backend** (from the repo’s `backend` folder) so the API is available.
@@ -31,8 +29,9 @@ Mobile app for Postora: **user side** (dashboard, invoices, settings) and **admi
 
 ## User flow
 
-- From the home screen choose **User login**.
-- Sign in with **email + password** (same as web). You’ll be sent to a browser to complete sign-in; return to the app to land on the dashboard.
+- **Sign up on the web only.** The mobile app does not offer signup; use the website to create an account, then sign in on mobile.
+- From the home screen choose **Sign in** (user login).
+- Sign in with **email + password**. If the backend returns tokens in the response, you stay in the app. Otherwise a browser tab may open to complete sign-in; after redirect back to the app you land on the dashboard.
 - **Dashboard:** feature flags and generation status.
 - **Invoices:** list of your invoices.
 - **Settings:** sign out.
@@ -47,13 +46,16 @@ Mobile app for Postora: **user side** (dashboard, invoices, settings) and **admi
 - **Logs:** admin action logs.
 - **Flags:** feature flags toggle.
 
-## Backend (mobile redirect)
+## Backend: in-app login
 
-The backend supports a mobile redirect for email/password login. The app sends `redirect_url: "postora://auth/callback"` so that after you complete sign-in in the browser, you’re redirected back into the app with the session token. No backend change is required beyond what’s already in `server.js` for `redirect_url`.
+Send `redirect_url: "postora://auth/callback"` in `POST /auth/login-email`. The backend should return `{ "access_token", "refresh_token" }` so the app stays in-app (no browser).
 
 ## CORS
 
-The backend allows requests with no `Origin` (typical for mobile). If you deploy the backend elsewhere, ensure `CORS_EXTRA_ORIGINS` or your CORS config doesn’t block the mobile client.
+The backend must allow requests from the app’s origin. If you see **“Failed to fetch”** in the browser (e.g. when using **Expo web** or a deployed web app), the server is likely blocking the request due to CORS.
+
+- **Mobile (Expo Go):** Requests often have no `Origin`; ensure your CORS config allows missing/origin or `*`.
+- **Web:** Allow the exact origin (e.g. `http://localhost:8081`, `https://your-app.vercel.app`). Set `Access-Control-Allow-Origin` to that origin (or `*` for public APIs) and allow `Content-Type`, `Authorization`, `X-Admin-Key`, `X-Admin-Email` in `Access-Control-Allow-Headers`. Allow `POST`, `GET`, `PATCH`, `PUT`, `DELETE` if you use them.
 
 ## Project layout
 

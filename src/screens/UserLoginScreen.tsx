@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import { useAuth } from '../context/AuthContext';
-import { apiCalls } from '../api';
+import { loginWithEmailPassword } from '../api';
 import { MOBILE_REDIRECT_SCHEME } from '../config';
+import PostoraIcon from '../components/PostoraIcon';
+import { colors, typography, commonStyles, fonts } from '../theme';
 
 function parseTokenFromUrl(url: string): { access_token?: string; refresh_token?: string } {
   const parsed = Linking.parse(url);
@@ -17,12 +19,16 @@ function parseTokenFromUrl(url: string): { access_token?: string; refresh_token?
   };
 }
 
-export default function UserLoginScreen({ onBack }: { onBack: () => void }) {
+const FALLBACK_MSG =
+  'In-app login not available yet. Set your password on the web (Settings → Set password), then try again.';
+
+export default function UserLoginScreen({ onBack, onForgotPassword }: { onBack: () => void; onForgotPassword?: () => void }) {
   const { setToken } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [redirectUrl, setRedirectUrl] = useState<string | null>(null);
 
   useEffect(() => {
     const sub = Linking.addEventListener('url', (event) => {
@@ -37,25 +43,36 @@ export default function UserLoginScreen({ onBack }: { onBack: () => void }) {
     return () => sub.remove();
   }, [setToken]);
 
+  const openBrowserSignIn = async () => {
+    if (!redirectUrl) return;
+    const result = await WebBrowser.openAuthSessionAsync(redirectUrl, MOBILE_REDIRECT_SCHEME);
+    if (result.type === 'success' && result.url) {
+      const { access_token, refresh_token } = parseTokenFromUrl(result.url);
+      if (access_token) setToken(access_token, refresh_token ?? null);
+    }
+  };
+
   const handleLogin = async () => {
     setError(null);
+    setRedirectUrl(null);
     if (!email.trim() || !password) {
       setError('Enter email and password');
       return;
     }
     setLoading(true);
-    try {
-      const { redirectUrl } = await apiCalls.loginEmail(email.trim(), password, MOBILE_REDIRECT_SCHEME);
-      const result = await WebBrowser.openAuthSessionAsync(redirectUrl, MOBILE_REDIRECT_SCHEME);
-      if (result.type === 'success' && result.url) {
-        const { access_token, refresh_token } = parseTokenFromUrl(result.url);
-        if (access_token) setToken(access_token, refresh_token ?? null);
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Login failed');
-    } finally {
-      setLoading(false);
+    const result = await loginWithEmailPassword(email.trim(), password);
+    setLoading(false);
+
+    if (result.success) {
+      setToken(result.access_token, result.refresh_token);
+      return;
     }
+    if (result.status === 200 && 'needsRedirect' in result && result.redirectUrl) {
+      setError(FALLBACK_MSG);
+      setRedirectUrl(result.redirectUrl);
+      return;
+    }
+    setError('message' in result ? result.message : 'Login failed. Try again.');
   };
 
   return (
@@ -63,13 +80,14 @@ export default function UserLoginScreen({ onBack }: { onBack: () => void }) {
       <TouchableOpacity onPress={onBack} style={styles.back}>
         <Text style={styles.backText}>← Back</Text>
       </TouchableOpacity>
-      <Text style={styles.title}>User login</Text>
-      <Text style={styles.subtitle}>Sign in with your account email and password.</Text>
+      <PostoraIcon size={48} style={styles.logo} />
+      <Text style={styles.title}>Sign in</Text>
+      <Text style={styles.subtitle}>Use your Postora account email and password.</Text>
       {error ? <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text></View> : null}
       <TextInput
         style={styles.input}
         placeholder="Email"
-        placeholderTextColor="#9CA3AF"
+        placeholderTextColor={colors.textPlaceholder}
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
@@ -79,7 +97,7 @@ export default function UserLoginScreen({ onBack }: { onBack: () => void }) {
       <TextInput
         style={styles.input}
         placeholder="Password"
-        placeholderTextColor="#9CA3AF"
+        placeholderTextColor={colors.textPlaceholder}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
@@ -97,43 +115,36 @@ export default function UserLoginScreen({ onBack }: { onBack: () => void }) {
           <Text style={styles.buttonText}>Sign in</Text>
         )}
       </TouchableOpacity>
-      <Text style={styles.hint}>After tapping Sign in, complete the sign-in in the browser, then return here.</Text>
+      {onForgotPassword ? (
+        <TouchableOpacity onPress={onForgotPassword} style={styles.forgotLink}>
+          <Text style={styles.forgotText}>Forgot password?</Text>
+        </TouchableOpacity>
+      ) : null}
+      {redirectUrl ? (
+        <TouchableOpacity onPress={openBrowserSignIn} style={styles.browserLink}>
+          <Text style={styles.forgotText}>Sign in via browser instead</Text>
+        </TouchableOpacity>
+      ) : null}
+      <Text style={styles.hint}>Sign in with your web account. When the server is configured for mobile, you stay in the app with no popup.</Text>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F6F8FC',
-    paddingHorizontal: 24,
-    paddingTop: 56,
-  },
-  back: { marginBottom: 24 },
-  backText: { fontSize: 16, color: '#6366F1', fontWeight: '500' },
-  title: { fontSize: 28, fontWeight: '700', color: '#10153E', marginBottom: 8 },
-  subtitle: { fontSize: 15, color: '#6B7098', marginBottom: 24 },
-  errorBox: { backgroundColor: '#FEE2E2', padding: 12, borderRadius: 12, marginBottom: 16 },
-  errorText: { color: '#B91C1C', fontSize: 14 },
-  input: {
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 16,
-    marginBottom: 16,
-    color: '#10153E',
-  },
-  button: {
-    backgroundColor: '#6366F1',
-    paddingVertical: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: 8,
-  },
+  container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 24, paddingTop: 56 },
+  back: commonStyles.backLink,
+  backText: commonStyles.backLinkText,
+  logo: { marginBottom: 16, alignSelf: 'center' },
+  title: { ...typography.title, marginBottom: 8 },
+  subtitle: { ...typography.subtitleSmall, marginBottom: 24 },
+  errorBox: commonStyles.errorBox,
+  errorText: typography.error,
+  input: commonStyles.input,
+  button: { ...commonStyles.primaryButton, marginTop: 8 },
   buttonDisabled: { opacity: 0.7 },
-  buttonText: { color: '#fff', fontSize: 17, fontWeight: '600' },
-  hint: { fontSize: 13, color: '#6B7098', marginTop: 16, textAlign: 'center' },
+  buttonText: commonStyles.primaryButtonText,
+  forgotLink: { marginTop: 12, alignSelf: 'center' },
+  browserLink: { marginTop: 8, alignSelf: 'center' },
+  forgotText: { fontSize: 15, fontFamily: fonts.medium, color: colors.primary },
+  hint: { ...typography.caption, marginTop: 16, textAlign: 'center' },
 });

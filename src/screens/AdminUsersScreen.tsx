@@ -90,19 +90,22 @@ export default function AdminUsersScreen() {
     <View style={styles.card}>
       <Text style={styles.name}>{item.full_name || item.email}</Text>
       <Text style={styles.email}>{item.email}</Text>
+      {item.plan ? <Text style={styles.plan}>Plan: {item.plan}</Text> : null}
       <View style={styles.row}>
-        <Text style={[styles.badge, item.status === 'approved' && styles.badgeGreen, item.status === 'banned' && styles.badgeRed]}>
+        <Text style={[styles.badge, item.status === 'approved' && styles.badgeGreen, item.status === 'banned' && styles.badgeRed, item.status === 'pending' && styles.badgeOrange, item.status === 'expired' && styles.badgeGray]}>
           {item.status}
         </Text>
         {item.access_expires_at && (
           <Text style={styles.exp}>Exp: {new Date(item.access_expires_at).toLocaleDateString()}</Text>
         )}
       </View>
+      {item.ban_reason ? <Text style={styles.banReason}>Ban reason: {item.ban_reason}</Text> : null}
+      {item.notes ? <Text style={styles.notes}>Notes: {item.notes}</Text> : null}
       {admin?.role !== 'viewer' && (
         <View style={styles.actions}>
           {item.status === 'pending' && (
             <TouchableOpacity style={styles.actionBtn} onPress={() => approve(item.id)}>
-              <Text style={styles.actionText}>Approve</Text>
+              <Text style={styles.actionText}>Approve (30 days)</Text>
             </TouchableOpacity>
           )}
           {item.status === 'banned' && (
@@ -113,7 +116,7 @@ export default function AdminUsersScreen() {
           {item.status === 'approved' && (
             <>
               <TouchableOpacity style={styles.actionBtn} onPress={() => extend(item.id)}>
-                <Text style={styles.actionText}>Extend</Text>
+                <Text style={styles.actionText}>Extend (30 days)</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.actionBtn, styles.actionDanger]} onPress={() => ban(item.id)}>
                 <Text style={styles.actionText}>Ban</Text>
@@ -160,7 +163,12 @@ const styles = StyleSheet.create({
   badge: { fontSize: 12, color: '#6B7098', backgroundColor: '#E2E8F0', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
   badgeGreen: { backgroundColor: '#D1FAE5', color: '#065F46' },
   badgeRed: { backgroundColor: '#FEE2E2', color: '#B91C1C' },
+  badgeOrange: { backgroundColor: '#FEF3C7', color: '#92400E' },
+  badgeGray: { backgroundColor: '#F3F4F6', color: '#4B5563' },
+  plan: { fontSize: 13, color: '#6B7098', marginTop: 4 },
   exp: { fontSize: 12, color: '#9CA3AF' },
+  banReason: { fontSize: 12, color: '#B91C1C', marginTop: 6 },
+  notes: { fontSize: 12, color: '#6B7098', marginTop: 4 },
   actions: { flexDirection: 'row', marginTop: 12, gap: 8 },
   actionBtn: { backgroundColor: '#6366F1', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
   actionDanger: { backgroundColor: '#B91C1C' },

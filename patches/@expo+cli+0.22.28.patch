@@ -1,0 +1,39 @@
+diff --git a/node_modules/@expo/cli/build/src/start/server/middleware/ManifestMiddleware.js b/node_modules/@expo/cli/build/src/start/server/middleware/ManifestMiddleware.js
+index d073c4f..f3adb6a 100644
+--- a/node_modules/@expo/cli/build/src/start/server/middleware/ManifestMiddleware.js
++++ b/node_modules/@expo/cli/build/src/start/server/middleware/ManifestMiddleware.js
+@@ -265,8 +265,8 @@ class ManifestMiddleware extends _expoMiddleware.ExpoMiddleware {
+             minify: this.options.minify,
+             lazy: (0, _metroOptions.shouldEnableAsyncImports)(this.projectRoot),
+             mode: this.options.mode ?? "development",
+-            // Hermes doesn't support more modern JS features than most, if not all, modern browser.
+-            engine: "hermes",
++            // Web runs in the browser; do not use Hermes transform to avoid 500 / MIME errors.
++            engine: undefined,
+             isExporting: false,
+             bytecode: false
+         });
+diff --git a/node_modules/@expo/cli/build/src/start/server/middleware/metroOptions.js b/node_modules/@expo/cli/build/src/start/server/middleware/metroOptions.js
+index 2d972cc..56354a2 100644
+--- a/node_modules/@expo/cli/build/src/start/server/middleware/metroOptions.js
++++ b/node_modules/@expo/cli/build/src/start/server/middleware/metroOptions.js
+@@ -175,11 +175,12 @@ function getMetroDirectBundleOptions(options) {
+ }
+ function createBundleUrlPathFromExpoConfig(projectRoot, exp, options) {
+     var ref;
++    const hasExpoRouter = _resolveFrom().default.silent(projectRoot, "expo-router/entry") != null;
+     return createBundleUrlPath({
+         ...options,
+         reactCompiler: !!((ref = exp.experiments) == null ? void 0 : ref.reactCompiler),
+         baseUrl: getBaseUrlFromExpoConfig(exp),
+-        routerRoot: (0, _router.getRouterDirectoryModuleIdWithManifest)(projectRoot, exp)
++        routerRoot: hasExpoRouter ? (0, _router.getRouterDirectoryModuleIdWithManifest)(projectRoot, exp) : undefined
+     });
+ }
+ function createBundleUrlPath(options) {
+@@ -293,7 +293,7 @@ function getMetroOptionsFromUrl(url) {
+         minify: isTruthy(getStringParam("minify") ?? "false"),
+         lazy: isTruthy(getStringParam("lazy") ?? "false"),
+-        routerRoot: getStringParam("transform.routerRoot") ?? "app",
++        routerRoot: getStringParam("transform.routerRoot") ?? undefined,
+         isExporting: isTruthy(getStringParam("resolver.exporting") ?? "false"),
